@@ -9,16 +9,7 @@ class UserSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = CustomUser
-        fields = [
-            "id",
-            "email",
-            "username",
-            "role",
-            "assigned_admin",
-            "assigned_admin_name",
-            "is_active",
-            "date_joined"
-        ]
+        fields = ["id","email","username","role","assigned_admin","assigned_admin_name","is_active","date_joined"]
         read_only_fields = ["id", "date_joined"]
 
 
@@ -28,10 +19,7 @@ class RegisterUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
         fields = ["username", "email", "password", "password_two", "role"]
-        extra_kwargs = {
-            'password': {'write_only': True},
-            'role': {'required': False}
-        }
+        extra_kwargs = {'password': {'write_only': True},'role': {'required': False}}
 
     def validate(self, data):
         if data["password"] != data["password_two"]:
@@ -43,7 +31,6 @@ class RegisterUserSerializer(serializers.ModelSerializer):
         if CustomUser.objects.filter(email=data["email"]).exists():
             raise serializers.ValidationError("Email already exists")
         
-        # Regular users cannot set their role
         if 'role' in data and data.get('role') not in ['USER', None]:
             raise serializers.ValidationError("Only admins can set roles")
         

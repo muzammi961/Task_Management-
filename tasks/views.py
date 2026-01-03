@@ -13,151 +13,90 @@ from django.db import models
 from .models import Task
 from .serializers import TaskSerializer, TaskUpdateSerializer, TaskReportSerializer
 from accounts.models import CustomUser
-# API Views
+
 class TaskListAPI(APIView):
     permission_classes = [IsAuthenticated]
-
     def get(self, request):
-        # Users can only see their own tasks
         if request.user.role == 'USER':
             tasks = Task.objects.filter(assigned_to=request.user)
-        # Admins can see tasks assigned to their users
         elif request.user.role == 'ADMIN':
             assigned_users = CustomUser.objects.filter(assigned_admin=request.user)
-            tasks = Task.objects.filter(
-                Q(assigned_to__in=assigned_users) | Q(assigned_by=request.user)
-            )
-        # Superadmins can see all tasks
+            tasks = Task.objects.filter(Q(assigned_to__in=assigned_users) | Q(assigned_by=request.user))
         else:
             tasks = Task.objects.all()
-        
         serializer = TaskSerializer(tasks.order_by('-created_at'), many=True)
         return Response(serializer.data)
 
 
 class TaskUpdateAPI(APIView):
     permission_classes = [IsAuthenticated]
-
     def put(self, request, task_id):
         try:
             task = Task.objects.get(id=task_id)
-            
-            # Check permissions
             if request.user.role == 'USER' and task.assigned_to != request.user:
-                return Response(
-                    {"error": "You can only update your own tasks"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "You can only update your own tasks"},status=status.HTTP_403_FORBIDDEN)
             
             serializer = TaskUpdateSerializer(task, data=request.data, partial=True)
             serializer.is_valid(raise_exception=True)
             
-            # If marking as completed, set completion time
             if serializer.validated_data.get('status') == 'COMPLETED':
                 task.completed_at = timezone.now()
-            
             serializer.save()
-            
-            return Response(
-                {
-                    "message": "Task updated successfully",
-                    "task": TaskSerializer(task).data
-                },
-                status=status.HTTP_200_OK
-            )
-        
+            return Response({"message": "Task updated successfully","task": TaskSerializer(task).data},status=status.HTTP_200_OK)
         except Task.DoesNotExist:
-            return Response(
-                {"error": "Task not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "Task not found"},status=status.HTTP_404_NOT_FOUND)
 
 
 class TaskReportAPI(APIView):
     permission_classes = [IsAuthenticated]
-
     def get(self, request, task_id):
         try:
             task = Task.objects.get(id=task_id)
-            
-            # Check if task is completed
             if not task.is_completed:
-                return Response(
-                    {"error": "Task is not completed yet"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            # Check permissions
+                return Response({"error": "Task is not completed yet"},status=status.HTTP_400_BAD_REQUEST)
+        
             if request.user.role == 'USER' and task.assigned_to != request.user:
-                return Response(
-                    {"error": "Access denied"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-            
+                return Response({"error": "Access denied"},status=status.HTTP_403_FORBIDDEN)
             if request.user.role == 'ADMIN':
                 assigned_users = CustomUser.objects.filter(assigned_admin=request.user)
                 if task.assigned_to not in assigned_users and task.assigned_by != request.user:
-                    return Response(
-                        {"error": "Access denied"},
-                        status=status.HTTP_403_FORBIDDEN
-                    )
-            
+                    return Response({"error": "Access denied"},status=status.HTTP_403_FORBIDDEN)
             serializer = TaskReportSerializer(task)
             return Response(serializer.data)
-        
         except Task.DoesNotExist:
-            return Response(
-                {"error": "Task not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"error": "Task not found"},status=status.HTTP_404_NOT_FOUND)
 
 
-# Web Views
+
+
+
 @login_required
 def task_list(request):
     user = request.user
-    
     if user.role == 'USER':
-        tasks = Task.objects.filter(assigned_to=user)
-        
-    elif user.role == 'ADMIN':
-        assigned_users = CustomUser.objects.filter(assigned_admin=user)
-        tasks = Task.objects.filter(Q(assigned_to__in=assigned_users) | Q(assigned_by=user))
-    else:  # SUPERADMIN
+        messages.error(request, "Access denied! Users cannot access this page.")
+        return redirect("dashboard")  
+    if user.role == 'ADMIN':
+        assigned_users = CustomUser.objects.filter(assigned_admin=user,role='USER')
+        tasks = Task.objects.filter(assigned_to__in=assigned_users)
+    elif user.role == 'SUPERADMIN':
         tasks = Task.objects.all()
-    status_filter = request.GET.get('status', '')
+    else:
+        tasks = Task.objects.none()
+    status_filter = request.GET.get('status')
     if status_filter:
         tasks = tasks.filter(status=status_filter)
-    
-    # Search
-    search_query = request.GET.get('search', '')
+
+    search_query = request.GET.get('search')
     if search_query:
-        tasks = tasks.filter(
-            Q(title__icontains=search_query) |
-            Q(description__icontains=search_query)
-        )
-    
-    # Pagination
+        tasks = tasks.filter(Q(title__icontains=search_query) | Q(description__icontains=search_query))
     paginator = Paginator(tasks.order_by('-created_at'), 10)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    
-    context = {
-        'page_obj': page_obj,
-        'status_filter': status_filter,
-        'search_query': search_query,
-    }
-    
-    if user.role == 'USER':
-        template = 'tasks/user_task_list.html'
-    elif user.role == 'ADMIN':
+    page_obj = paginator.get_page(request.GET.get('page'))
+    if user.role == 'ADMIN':
         template = 'tasks/admin_task_list.html'
-    else:
+    else:  
         template = 'tasks/superadmin_task_list.html'
-    
-    return render(request, template, context)
-
-
+    return render(request, template, {'page_obj': page_obj,'status_filter': status_filter,'search_query': search_query})
 
 
 
@@ -182,32 +121,19 @@ def create_task(request):
         
         try:
             assigned_to = CustomUser.objects.get(id=assigned_to_id)
-            
-            # Check if admin can assign to this user
+        
             if request.user.role == 'ADMIN' and assigned_to.assigned_admin != request.user:
                 messages.error(request, "You can only assign tasks to your assigned users!")
                 return redirect("create_task")
-            
-            task = Task.objects.create(
-                title=title,
-                description=description,
-                assigned_to=assigned_to,
-                assigned_by=request.user,
-                due_date=due_date
-            )
-            
+            task = Task.objects.create(title=title,description=description,assigned_to=assigned_to,assigned_by=request.user,due_date=due_date)
             messages.success(request, "Task created successfully!")
             return redirect("task_list")
-        
         except CustomUser.DoesNotExist:
             messages.error(request, "User not found!")
-    
-    # Get users this admin can assign tasks to
     if request.user.role == 'ADMIN':
         users = CustomUser.objects.filter(assigned_admin=request.user, role='USER')
-    else:  # SUPERADMIN
+    else:  
         users = CustomUser.objects.filter(role='USER')
-    
     context = {'users': users}
     return render(request, 'tasks/create_task.html', context)
 
@@ -217,21 +143,16 @@ def task_detail(request, task_id):
     try:
         task = Task.objects.get(id=task_id)
         user = request.user
-        
-        # Check permissions
         if user.role == 'USER' and task.assigned_to != user:
             messages.error(request, "Access denied!")
             return redirect("task_list")
-        
         if user.role == 'ADMIN':
             assigned_users = CustomUser.objects.filter(assigned_admin=user)
             if task.assigned_to not in assigned_users and task.assigned_by != user:
                 messages.error(request, "Access denied!")
                 return redirect("task_list")
-        
         context = {'task': task}
         return render(request, 'tasks/task_detail.html', context)
-    
     except Task.DoesNotExist:
         messages.error(request, "Task not found!")
         return redirect("task_list")
@@ -242,8 +163,6 @@ def update_task(request, task_id):
     try:
         task = Task.objects.get(id=task_id)
         user = request.user
-        
-        # Check permissions
         if user.role == 'USER' and task.assigned_to != user:
             messages.error(request, "You can only update your own tasks!")
             return redirect("task_list")
@@ -282,9 +201,8 @@ def update_task(request, task_id):
             task.save()
             messages.success(request, "Task updated successfully!")
             return redirect("task_detail", task_id=task_id)
-        
+    
         context = {'task': task}
-        
         if user.role == 'USER':
             template = 'tasks/user_update_task.html'
         else:
@@ -297,6 +215,10 @@ def update_task(request, task_id):
         return redirect("task_list")
 
 
+
+
+
+
 @login_required
 def task_reports(request):
     if request.user.role not in ['ADMIN', 'SUPERADMIN']:
@@ -305,61 +227,41 @@ def task_reports(request):
     
     if request.user.role == 'ADMIN':
         assigned_users = CustomUser.objects.filter(assigned_admin=request.user)
-        tasks = Task.objects.filter(
-            assigned_to__in=assigned_users,
-            status='COMPLETED'
-        )
-    else:  # SUPERADMIN
+        tasks = Task.objects.filter(assigned_to__in=assigned_users,status='COMPLETED')
+    else:  
         tasks = Task.objects.filter(status='COMPLETED')
-    
-    # Filter by date range
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
-    
     if start_date:
         tasks = tasks.filter(completed_at__date__gte=start_date)
     if end_date:
         tasks = tasks.filter(completed_at__date__lte=end_date)
-    
-    # Search
+
     search_query = request.GET.get('search', '')
     if search_query:
-        tasks = tasks.filter(
-            Q(title__icontains=search_query) |
-            Q(assigned_to__username__icontains=search_query)
-        )
+        tasks = tasks.filter(Q(title__icontains=search_query) | Q(assigned_to__username__icontains=search_query))
     
-    # Calculate statistics
     total_tasks = tasks.count()
     total_hours = tasks.aggregate(models.Sum('worked_hours'))['worked_hours__sum'] or 0
-    
-    # Pagination
+
     paginator = Paginator(tasks.order_by('-completed_at'), 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     
-    context = {
-        'page_obj': page_obj,
-        'total_tasks': total_tasks,
-        'total_hours': total_hours,
-        'search_query': search_query,
-        'start_date': start_date,
-        'end_date': end_date,
-    }
-    
+    context = {'page_obj': page_obj,'total_tasks': total_tasks,'total_hours': total_hours,'search_query': search_query,'start_date': start_date,'end_date': end_date,}
     return render(request, 'tasks/task_reports.html', context)
+
+
 
 
 @login_required
 def view_report(request, task_id):
     try:
-        task = Task.objects.get(id=task_id)
-        
+        task = Task.objects.get(id=task_id)        
         if not task.is_completed:
             messages.error(request, "Task is not completed yet!")
             return redirect("task_reports")
-        
-        # Check permissions
+    
         if request.user.role == 'ADMIN':
             assigned_users = CustomUser.objects.filter(assigned_admin=request.user)
             if task.assigned_to not in assigned_users:
@@ -379,11 +281,8 @@ def delete_task(request, task_id):
     if request.user.role not in ['ADMIN', 'SUPERADMIN']:
         messages.error(request, "Access denied!")
         return redirect("task_list")
-    
     try:
         task = Task.objects.get(id=task_id)
-        
-        # Check permissions
         if request.user.role == 'ADMIN' and task.assigned_by != request.user:
             messages.error(request, "You can only delete tasks you created!")
             return redirect("task_list")
