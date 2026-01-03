@@ -1,0 +1,290 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Edit User - SuperAdmin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0">
+                                <i class="fas fa-user-edit me-2"></i> Edit User
+                            </h4>
+                            <small>SuperAdmin Panel - User Management</small>
+                        </div>
+                        <a href="{% url 'manage_users' %}" class="btn btn-dark btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i> Back to Users
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Display -->
+            {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                    <div class="d-flex align-items-center">
+                        {% if message.tags == 'success' %}
+                            <i class="fas fa-check-circle me-2"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                        {% elif message.tags == 'error' %}
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                        {% else %}
+                            <i class="fas fa-info-circle me-2"></i>
+                        {% endif %}
+                        <div>{{ message }}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Main Form Card -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <div class="display-6 mb-2">
+                            {% if user.role == 'SUPERADMIN' %}
+                                👑
+                            {% elif user.role == 'ADMIN' %}
+                                👔
+                            {% else %}
+                                👤
+                            {% endif %}
+                        </div>
+                        <h4 class="mb-1">{{ user.username }}</h4>
+                        <span class="badge 
+                            {% if user.role == 'SUPERADMIN' %}bg-danger
+                            {% elif user.role == 'ADMIN' %}bg-warning text-dark
+                            {% else %}bg-info{% endif %} px-3 py-1">
+                            {{ user.get_role_display }}
+                        </span>
+                        <div class="mt-2">
+                            {% if user.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                            <span class="text-muted ms-2">Joined: {{ user.date_joined|date:"M d, Y" }}</span>
+                        </div>
+                    </div>
+
+                    <form method="POST" id="editUserForm">
+                        {% csrf_token %}
+                        
+                        <!-- Basic Information Section -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3 border-bottom pb-2">
+                                <i class="fas fa-user-circle me-2"></i> Basic Information
+                            </h5>
+                            
+                            <div class="row">
+                                <!-- Username -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="username" class="form-label fw-bold">
+                                        <i class="fas fa-user text-muted me-1"></i> Username *
+                                    </label>
+                                    <input type="text" 
+                                           class="form-control" 
+                                           id="username" 
+                                           name="username" 
+                                           value="{{ user.username }}"
+                                           required>
+                                    <div class="form-text">
+                                        Required. 150 characters or fewer.
+                                    </div>
+                                </div>
+                                
+                                <!-- Email -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label fw-bold">
+                                        <i class="fas fa-envelope text-muted me-1"></i> Email Address *
+                                    </label>
+                                    <input type="email" 
+                                           class="form-control" 
+                                           id="email" 
+                                           name="email" 
+                                           value="{{ user.email }}"
+                                           required>
+                                </div>
+                                
+                                <!-- Password (Optional) -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="password" class="form-label fw-bold">
+                                        <i class="fas fa-key text-muted me-1"></i> New Password
+                                    </label>
+                                    <input type="password" 
+                                           class="form-control" 
+                                           id="password" 
+                                           name="password" 
+                                           placeholder="Leave blank to keep current password">
+                                    <div class="form-text">
+                                        Optional. Minimum 8 characters if changing.
+                                    </div>
+                                </div>
+                                
+                                <!-- Role Selection -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="role" class="form-label fw-bold">
+                                        <i class="fas fa-user-tag text-muted me-1"></i> User Role *
+                                    </label>
+                                    <select class="form-select" id="role" name="role" required>
+                                        <option value="USER" {% if user.role == 'USER' %}selected{% endif %}>
+                                            👤 User (Regular Employee)
+                                        </option>
+                                        <option value="ADMIN" {% if user.role == 'ADMIN' %}selected{% endif %}>
+                                            👔 Admin (Team Manager)
+                                        </option>
+                                        <option value="SUPERADMIN" {% if user.role == 'SUPERADMIN' %}selected{% endif %}>
+                                            👑 SuperAdmin (System Admin)
+                                        </option>
+                                    </select>
+                                    {% if user.role == 'SUPERADMIN' %}
+                                    <div class="alert alert-danger mt-2 p-2">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                        <strong>Warning:</strong> Changing from SuperAdmin will remove full system access!
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Admin Assignment Section -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3 border-bottom pb-2">
+                                <i class="fas fa-user-friends me-2"></i> Admin Assignment
+                            </h5>
+                            
+                            <div class="row">
+                                <div class="col-12">
+                                    <label for="assigned_admin" class="form-label fw-bold">
+                                        <i class="fas fa-user-check text-muted me-1"></i> Assign to Admin
+                                    </label>
+                                    <select class="form-select" id="assigned_admin" name="assigned_admin">
+                                        <option value="">No admin assignment</option>
+                                        {% for admin in admins %}
+                                        <option value="{{ admin.id }}" 
+                                            {% if user.assigned_admin and user.assigned_admin.id == admin.id %}selected{% endif %}>
+                                            {{ admin.username }} - {{ admin.email }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">
+                                        Only applicable for USER role. Admins and SuperAdmins cannot be assigned to other admins.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Account Status Section -->
+                        <div class="mb-4">
+                            <h5 class="text-primary mb-3 border-bottom pb-2">
+                                <i class="fas fa-cog me-2"></i> Account Settings
+                            </h5>
+                            
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" 
+                                               type="checkbox" 
+                                               id="is_active" 
+                                               name="is_active" 
+                                               {% if user.is_active %}checked{% endif %}>
+                                        <label class="form-check-label fw-bold" for="is_active">
+                                            <i class="fas fa-power-off text-muted me-1"></i> Account Active
+                                        </label>
+                                        <div class="form-text">
+                                            Toggle to activate/deactivate this user account
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Current Status Display -->
+                        <div class="alert alert-info mb-4">
+                            <h6 class="mb-2"><i class="fas fa-info-circle me-1"></i> Current Status</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="d-block">
+                                        <strong>Role:</strong> {{ user.get_role_display }}
+                                    </small>
+                                    <small class="d-block">
+                                        <strong>Assigned Admin:</strong> 
+                                        {% if user.assigned_admin %}
+                                            {{ user.assigned_admin.username }}
+                                        {% else %}
+                                            None
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="d-block">
+                                        <strong>Account Status:</strong> 
+                                        {% if user.is_active %}
+                                            <span class="text-success">Active</span>
+                                        {% else %}
+                                            <span class="text-danger">Inactive</span>
+                                        {% endif %}
+                                    </small>
+                                    <small class="d-block">
+                                        <strong>Last Login:</strong> 
+                                        {% if user.last_login %}
+                                            {{ user.last_login|date:"M d, Y H:i" }}
+                                        {% else %}
+                                            Never
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Form Actions -->
+                        <div class="border-top pt-4">
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="d-flex justify-content-between">
+                                        <button type="button" onclick="history.back()" class="btn btn-outline-secondary px-4">
+                                            <i class="fas fa-times me-2"></i> Cancel
+                                        </button>
+                                        <div>
+                                            <button type="submit" class="btn btn-primary px-4">
+                                                <i class="fas fa-save me-2"></i> Save Changes
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Card Footer -->
+                <div class="card-footer bg-light">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Note:</strong> All fields marked with * are required.
+                            </small>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>
+                                User ID: {{ user.id }} | Created: {{ user.date_joined|date:"Y-m-d" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

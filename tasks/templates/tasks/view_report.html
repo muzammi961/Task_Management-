@@ -1,0 +1,68 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Task Report - {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Task Completion Report</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h4>{{ task.title }}</h4>
+                    <p class="text-muted">Assigned to: {{ task.assigned_to.username }}</p>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">Worked Hours</h6>
+                                <h2 class="text-primary">{{ task.worked_hours }} hours</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">Completed On</h6>
+                                <h4>{{ task.completed_at|date:"F d, Y H:i" }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Completion Report</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h6>What was done:</h6>
+                            <p>{{ task.completion_report|linebreaks }}</p>
+                        </div>
+                        
+                        {% if task.description %}
+                        <div class="mb-3">
+                            <h6>Original Task Description:</h6>
+                            <p class="text-muted">{{ task.description|linebreaks }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <a href="{% url 'task_reports' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Reports
+                    </a>
+                    <a href="{% url 'task_detail' task.id %}" class="btn btn-info">
+                        <i class="fas fa-eye"></i> View Full Task Details
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

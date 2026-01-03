@@ -1,0 +1,114 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Task Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Task Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Title:</strong>
+                    <p>{{ task.title }}</p>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Description:</strong>
+                    <p>{{ task.description|linebreaks }}</p>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Assigned To:</strong>
+                        <p>{{ task.assigned_to.username }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Assigned By:</strong>
+                        <p>{{ task.assigned_by.username }}</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Due Date:</strong>
+                        <p>{{ task.due_date|date:"Y-m-d H:i" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Status:</strong>
+                        <p>
+                            <span class="badge 
+                                {% if task.status == 'COMPLETED' %}bg-success
+                                {% elif task.status == 'IN_PROGRESS' %}bg-warning
+                                {% else %}bg-secondary{% endif %}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Created At:</strong>
+                        <p>{{ task.created_at|date:"Y-m-d H:i" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Last Updated:</strong>
+                        <p>{{ task.updated_at|date:"Y-m-d H:i" }}</p>
+                    </div>
+                </div>
+                
+                {% if task.is_completed %}
+                <div class="card mt-3">
+                    <div class="card-header bg-success text-white">
+                        <strong>Completion Report</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong>Worked Hours:</strong>
+                            <p>{{ task.worked_hours }} hours</p>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Report:</strong>
+                            <p>{{ task.completion_report|linebreaks }}</p>
+                        </div>
+                        {% if task.completed_at %}
+                        <div class="mb-3">
+                            <strong>Completed At:</strong>
+                            <p>{{ task.completed_at|date:"Y-m-d H:i" }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="mt-4">
+                    <a href="{% url 'task_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Tasks
+                    </a>
+                    
+                    {% if user.role == 'USER' and task.assigned_to == user and not task.is_completed %}
+                        <a href="{% url 'update_task' task.id %}" class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Update Status
+                        </a>
+                    {% elif user.role in 'ADMIN SUPERADMIN' %}
+                        <a href="{% url 'update_task' task.id %}" class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Edit Task
+                        </a>
+                    {% endif %}
+                    
+                    {% if user.role in 'ADMIN SUPERADMIN' and task.assigned_by == user %}
+                        <a href="{% url 'delete_task' task.id %}" class="btn btn-danger"
+                           onclick="return confirm('Are you sure you want to delete this task?')">
+                            <i class="fas fa-trash"></i> Delete Task
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

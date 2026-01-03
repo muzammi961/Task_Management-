@@ -1,0 +1,76 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Update Task Status{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Update Task Status: {{ task.title }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="PENDING" {% if task.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                            <option value="IN_PROGRESS" {% if task.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </div>
+                    
+                    <div id="completion-fields" style="display: none;">
+                        <div class="mb-3">
+                            <label for="worked_hours" class="form-label">Worked Hours *</label>
+                            <input type="number" class="form-control" id="worked_hours" name="worked_hours" 
+                                   step="0.5" min="0.5" placeholder="Enter hours worked">
+                            <small class="text-muted">Enter the number of hours you worked on this task</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="completion_report" class="form-label">Completion Report *</label>
+                            <textarea class="form-control" id="completion_report" name="completion_report" 
+                                      rows="5" placeholder="Describe what was done, challenges faced, and results..."></textarea>
+                            <small class="text-muted">Please provide a detailed report of the work completed</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Update Task
+                        </button>
+                        <a href="{% url 'task_detail' task.id %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Show/hide completion fields based on status selection
+    document.getElementById('status').addEventListener('change', function() {
+        const completionFields = document.getElementById('completion-fields');
+        const workedHoursInput = document.getElementById('worked_hours');
+        const completionReportInput = document.getElementById('completion_report');
+        
+        if (this.value === 'COMPLETED') {
+            completionFields.style.display = 'block';
+            workedHoursInput.required = true;
+            completionReportInput.required = true;
+        } else {
+            completionFields.style.display = 'none';
+            workedHoursInput.required = false;
+            completionReportInput.required = false;
+        }
+    });
+    
+    // Trigger change event on page load
+    document.getElementById('status').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}

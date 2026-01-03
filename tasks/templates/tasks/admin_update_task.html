@@ -1,0 +1,74 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Edit Task{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Edit Task: {{ task.title }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Task Title</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ task.title }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required>{{ task.description }}</textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="PENDING" {% if task.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                            <option value="IN_PROGRESS" {% if task.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                            <option value="COMPLETED" {% if task.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="due_date" class="form-label">Due Date</label>
+                        <input type="datetime-local" class="form-control" id="due_date" name="due_date" 
+                               value="{{ task.due_date|date:'Y-m-d\\TH:i' }}" required>
+                    </div>
+                    
+                    {% if task.is_completed %}
+                    <div class="card mt-3">
+                        <div class="card-header bg-success text-white">
+                            <strong>Completion Details</strong>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="worked_hours" class="form-label">Worked Hours</label>
+                                <input type="number" class="form-control" id="worked_hours" name="worked_hours" 
+                                       value="{{ task.worked_hours }}" step="0.5" min="0.5">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="completion_report" class="form-label">Completion Report</label>
+                                <textarea class="form-control" id="completion_report" name="completion_report" rows="5">{{ task.completion_report }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                        <a href="{% url 'task_detail' task.id %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
