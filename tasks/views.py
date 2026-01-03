@@ -119,15 +119,12 @@ def task_list(request):
     
     if user.role == 'USER':
         tasks = Task.objects.filter(assigned_to=user)
+        
     elif user.role == 'ADMIN':
         assigned_users = CustomUser.objects.filter(assigned_admin=user)
-        tasks = Task.objects.filter(
-            Q(assigned_to__in=assigned_users) | Q(assigned_by=user)
-        )
+        tasks = Task.objects.filter(Q(assigned_to__in=assigned_users) | Q(assigned_by=user))
     else:  # SUPERADMIN
         tasks = Task.objects.all()
-    
-    # Filter by status
     status_filter = request.GET.get('status', '')
     if status_filter:
         tasks = tasks.filter(status=status_filter)
@@ -159,6 +156,12 @@ def task_list(request):
         template = 'tasks/superadmin_task_list.html'
     
     return render(request, template, context)
+
+
+
+
+
+
 
 
 @login_required

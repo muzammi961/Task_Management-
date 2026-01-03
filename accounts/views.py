@@ -616,11 +616,6 @@ def edit_user(request, user_id):
         except Exception as e:
             messages.error(request, f"Error updating user: {str(e)}")
             return redirect("edit_user", user_id=user_id)
-    
-    # GET request - show form
     admins = CustomUser.objects.filter(role='ADMIN', is_active=True)
-    context = {
-        'user': user,
-        'admins': admins
-    }
+    context = {'user': user,'admins': admins}
     return render(request, 'accounts/edit_user.html', context)
